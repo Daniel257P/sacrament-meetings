@@ -5,9 +5,11 @@ import type { SacramentMeeting } from '@/lib/types';
 
 interface MeetingCardProps {
   meeting: SacramentMeeting;
+  /** True for a signed-in bishopric member; shows the Edit and Delete controls. */
+  canManage?: boolean;
 }
 
-export default function MeetingCard({ meeting }: MeetingCardProps) {
+export default function MeetingCard({ meeting, canManage = false }: MeetingCardProps) {
   const speakerCount = meeting.speakers.filter((s) => s.type === 'speaker').length;
   const sacrament = isSacramentMeeting(meeting.meetingType);
   const dateLabel = formatMeetingDate(meeting.date);
@@ -41,6 +43,7 @@ export default function MeetingCard({ meeting }: MeetingCardProps) {
         </dd>
       </dl>
       {/* relative z-10 lifts these controls above the card's clickable overlay. */}
+      {canManage && (
       <div className="no-print relative z-10 mt-4 flex items-center gap-2">
         <Link
           href={`/meetings/${meeting.id}/edit`}
@@ -51,6 +54,7 @@ export default function MeetingCard({ meeting }: MeetingCardProps) {
         </Link>
         <DeleteMeetingButton id={meeting.id} label={dateLabel} />
       </div>
+      )}
     </article>
   );
 }

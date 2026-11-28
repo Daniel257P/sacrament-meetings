@@ -1,5 +1,12 @@
+import type { Metadata } from "next";
+
+// Leader pages are only for signed-in users, so keep them out of search results.
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
+
 // Layout for leader-facing pages (create and edit meetings).
-// Authentication will be added here in Week 05.
+// proxy.ts redirects signed-out visitors from these routes to /login.
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-6">

@@ -16,12 +16,37 @@ const lora = Lora({
   subsets: ["latin"],
 });
 
+const SITE_NAME = "Sacrament Meeting Planner";
+const SITE_DESCRIPTION =
+  "Plan, view, and print weekly sacrament meeting programs for the Serenada Ward.";
+
+// Site-wide defaults. Pages can override any field with their own metadata.
 export const metadata: Metadata = {
+  // Turns relative URLs (like the Open Graph image) into absolute ones.
+  metadataBase: new URL(
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "https://sacrament-meetings-ivory-two.vercel.app",
+  ),
   title: {
-    default: "Sacrament Meeting Planner",
-    template: "%s | Sacrament Meeting Planner",
+    default: SITE_NAME,
+    template: `%s | ${SITE_NAME}`,
   },
-  description: "Plan, view, and print weekly sacrament meeting programs.",
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  openGraph: {
+    type: "website",
+    siteName: SITE_NAME,
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+    locale: "en_US",
+    // The image comes from app/opengraph-image.jpg (file convention).
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SITE_NAME,
+    description: SITE_DESCRIPTION,
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

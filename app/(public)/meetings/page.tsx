@@ -5,9 +5,17 @@ import MeetingCard from "@/components/MeetingCard";
 import { MeetingSearch } from "@/components/MeetingSearch";
 import { Pagination } from "@/components/Pagination";
 import { getMeetings, getMeetingsTotalPages } from "@/lib/meetings-db";
+import { auth } from "@/auth";
+import { connection } from "next/server";
 
 export const metadata: Metadata = {
   title: "Meetings",
+  description:
+    "Browse and search every sacrament meeting program, including hymns, prayers, speakers, and ward business.",
+  openGraph: {
+    title: "Meetings | Sacrament Meeting Planner",
+    description: "Browse and search every sacrament meeting program for the ward.",
+  },
 };
 
 type SearchParams = PageProps<"/meetings">["searchParams"];
@@ -37,10 +45,16 @@ async function MeetingList({ searchParams }: { searchParams: SearchParams }) {
   // Never below 1, so a URL like ?page=-2 can't produce a negative OFFSET.
   const currentPage = Math.max(1, Math.floor(Number(params.page)) || 1);
 
-  const [meetings, totalPages] = await Promise.all([
+  // auth() reads this request's session and uses random values internally,
+  // so this list must render at request time, not during prerendering.
+  await connection();
+  const [meetings, totalPages, session] = await Promise.all([
     getMeetings(query, currentPage),
     getMeetingsTotalPages(query),
+    auth(),
   ]);
+  // Only signed-in bishopric members see the Edit and Delete controls.
+  const canManage = Boolean(session?.user);
 
   return (
     <div className="flex flex-col gap-6">
@@ -63,7 +77,7 @@ async function MeetingList({ searchParams }: { searchParams: SearchParams }) {
         <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {meetings.map((meeting) => (
             <li key={meeting.id}>
-              <MeetingCard meeting={meeting} />
+              <MeetingCard meeting={meeting} canManage={canManage} />
             </li>
           ))}
         </ul>

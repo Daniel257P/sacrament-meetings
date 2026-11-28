@@ -3,6 +3,8 @@
 import { z } from 'zod';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { AuthError } from 'next-auth';
+import { auth, signIn, signOut } from '@/auth';
 import * as db from './meetings-db';
 import type {
   MeetingFormField,
@@ -131,7 +133,43 @@ const DUPLICATE_DATE: MeetingFormState['errors'] = {
   date: ['A meeting already exists on this date.'],
 };
 
-// ---- Server Actions ------------------------------------------------------
+// ---- Authentication ------------------------------------------------------
+
+/** Signs in with the email/password form. Returns an error message on failure. */
+export async function authenticate(
+  _prevState: string | undefined,
+  formData: FormData,
+): Promise<string | undefined> {
+  try {
+    // formData also carries "redirectTo", the page to open after signing in.
+    await signIn('credentials', formData);
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return error.type === 'CredentialsSignin'
+        ? 'Invalid email or password.'
+        : 'Something went wrong. Please try again.';
+    }
+    // A successful sign-in redirects by throwing; let that through.
+    throw error;
+  }
+}
+
+export async function signOutAction(): Promise<void> {
+  await signOut({ redirectTo: '/' });
+}
+
+/**
+ * Server Actions can be called directly with a POST request, so each
+ * mutation checks the session itself instead of trusting the UI.
+ */
+async function requireSession(): Promise<void> {
+  const session = await auth();
+  if (!session?.user) {
+    redirect('/login');
+  }
+}
+
+// ---- Meeting Server Actions ------------------------------------------------
 // With useActionState, each action receives the previous state first.
 // It is not needed here, so it is named with a leading "_".
 
@@ -139,6 +177,7 @@ export async function createMeeting(
   _prevState: MeetingFormState,
   formData: FormData,
 ): Promise<MeetingFormState> {
+  await requireSession();
   const values = readForm(formData);
   const validated = MeetingFormSchema.safeParse(values);
 
@@ -170,6 +209,7 @@ export async function updateMeeting(
   _prevState: MeetingFormState,
   formData: FormData,
 ): Promise<MeetingFormState> {
+  await requireSession();
   const values = readForm(formData);
   const validated = MeetingFormSchema.safeParse(values);
 
@@ -202,6 +242,7 @@ export async function updateMeeting(
 }
 
 export async function deleteMeeting(id: number): Promise<void> {
+  await requireSession();
   try {
     await db.deleteMeeting(id);
   } catch (error) {

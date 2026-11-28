@@ -1,10 +1,45 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import Link from "next/link";
+import { getMeetingById } from "@/lib/meetings-db";
+import { MEETING_TYPE_LABELS, formatMeetingDate } from "@/lib/format";
 import { notFound } from "next/navigation";
 import MeetingDetail from "@/components/MeetingDetail";
 import { fetchMeeting } from "@/lib/api";
 
 type Params = PageProps<"/meetings/[id]">["params"];
+
+// Each meeting gets its own title and description, e.g.
+// "Sacrament Meeting – Sunday, November 15, 2026 | Sacrament Meeting Planner".
+export async function generateMetadata({ params }: PageProps<"/meetings/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const meeting = /^\d+$/.test(id) ? await getMeetingById(Number(id)) : null;
+
+  if (!meeting) {
+    return {
+      title: "Meeting Not Found",
+      description: "This sacrament meeting could not be found.",
+    };
+  }
+
+  const type = MEETING_TYPE_LABELS[meeting.meetingType];
+  const date = formatMeetingDate(meeting.date);
+  const speakers = meeting.speakers
+    .filter((item) => item.type === "speaker")
+    .map((item) => item.name);
+
+  const title = `${type} – ${date}`;
+  const description =
+    `${type} program for ${date}, presided by ${meeting.presiding}` +
+    (speakers.length > 0 ? `, with talks by ${speakers.join(", ")}.` : ".");
+
+  return {
+    title,
+    description,
+    openGraph: { title, description, type: "article" },
+    twitter: { title, description },
+  };
+}
 
 // Reads the id and fetches the meeting. It lives inside <Suspense> so the
 // rest of the page (the back link) shows instantly while the data streams in.
